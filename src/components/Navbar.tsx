@@ -1,4 +1,4 @@
-import { Menu, Moon, Sun } from "lucide-react";
+import { Menu, Moon, Sun, Bell } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export type Mode = "normal" | "exam";
@@ -44,11 +44,15 @@ export default function Navbar({
         aria-label="Toggle theme"
       >
         {theme === "root" ? (
-          <Moon size={28} strokeWidth={2} />
+          <Moon size={28} strokeWidth={1.5} />
         ) : (
-          <Sun size={28} strokeWidth={2} />
+          <Sun size={28} strokeWidth={1.5} />
         )}
       </button>
+      <button className="notification-btn">
+        <Bell size={28} strokeWidth={1.5} />
+      </button>
+      <button className="profile-btn"></button>
     </header>
   );
 }

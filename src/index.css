@@ -102,6 +102,33 @@ body { margin: 0; background: var(--bg); color: var(--tx);
   width: 28px;
   height: 28px;
 }
+.notification-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--ot);
+  cursor: pointer;
+  padding: 10px;
+  border-radius: 10px;
+  transition: background .2s, transform .2s;
+}
+.notification-btn:hover {
+  background: var(--ol);
+  transform: rotate(-15deg);
+}
+.profile-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: --bd;
+  color: var(--ot);
+  cursor: pointer;
+  padding: 20px;
+  border-radius: 50px;
+  transition: background .2s, transform .2s;
+}
 .shell { display: flex; align-items: flex-start; }
 .sidebar { width: var(--sw); flex: none; position: sticky; top: var(--hh);
   height: calc(100vh - var(--hh)); display: flex; flex-direction: column;
