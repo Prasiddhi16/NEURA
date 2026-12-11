@@ -25,6 +25,8 @@ class Concept(Base):
     exam_tips: Mapped[str] = mapped_column(Text)
 
 class Concept_Relation(Base):
+    __tablename__ = "concept_relations"
+    __table_args__ = (CheckConstraint("source_id != target_id", name="no_self_prereq"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     prerequisite_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
     concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
