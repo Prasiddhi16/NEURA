@@ -1,93 +1,96 @@
 # app/db/models/curriculum.py
-from unittest.mock import Base
 
-from sqlalchemy import ForeignKey, CheckConstraint, String, Text, UUID
 from datetime import datetime
+from sqlalchemy import (ForeignKey, String, Text, SmallInteger, Numeric, DateTime,UniqueConstraint, func,)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
+from app.db.session import Base
 
 class Course(Base):
-    _tablename_ ="course"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
+    __tablename__ = "course"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), unique=True)
     title: Mapped[str] = mapped_column(String(200))
 
 class Concept(Base):
-    _tablename_ ="concept"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True,default=uuid.uuid4)
-    course_id: Mapped[int] =mapped_column()
-    name: Mapped[str] = mapped_column(String(150), unique=True, index=True)
-    topic: Mapped[str] = mapped_column(String(100))
-    description: Mapped[str] = mapped_column(Text)
-    exam_weight: Mapped[float] = mapped_column(default=0)
-    course_priority: Mapped[int] = mapped_column(default=0)
-    objectives: Mapped[str] = mapped_column(Text)
-    key_takeaways: Mapped[str] = mapped_column(Text)
-    exam_tips: Mapped[str] = mapped_column(Text)
-
-class Concept_Relation(Base):
-    __tablename__ = "concept_relations"
-    __table_args__ = (CheckConstraint("source_id != target_id", name="no_self_prereq"),)
+    __tablename__ = "concept"
+    __table_args__ = (UniqueConstraint("course_id", "name"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    prerequisite_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
-    relation_type: Mapped[str] = mapped_column(String(30), CheckConstraint("relation_type IN ('prerequisite', 'related')"), default="prerequisite") #prerequisite|related
-    source: Mapped[str] = mapped_column(String(10), CheckConstraint("source IN ('manual', 'llm_draft')"), default="manual") #manual|llm_draft
-    status: Mapped[str] = mapped_column(String(10), CheckConstraint("status IN ('draft', 'approved', 'rejected')"), default="approved") #draft|approved
+    course_id: Mapped[int] = mapped_column(ForeignKey("course.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(150))
+    topic: Mapped[str | None] = mapped_column(String(100))
+    description: Mapped[str | None] = mapped_column(Text)
+    exam_weight: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=0)
+    course_priority: Mapped[int] = mapped_column(SmallInteger, default=0)
+    objectives: Mapped[str | None] = mapped_column(Text)
+    key_takeaways: Mapped[str | None] = mapped_column(Text)
+    exam_tips: Mapped[str | None] = mapped_column(Text)
+
+class ConceptRelation(Base):
+    __tablename__ = "concept_relation"
+    __table_args__ = (UniqueConstraint("prerequisite_id", "concept_id", "relation_type"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # prerequisite_id -> concept_id means: prerequisite_id must be learned BEFORE concept_id
+    prerequisite_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    relation_type: Mapped[str] = mapped_column(String(30), default="prerequisite")
+    source: Mapped[str] = mapped_column(String(10), default="manual") # manual or llm_draft
+    status: Mapped[str] = mapped_column(String(10), default="approved") # draft or approved or rejected
 
 class Question(Base):
-    _tablename_ ="question"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    __tablename__ = "question"
+    id: Mapped[int] = mapped_column(primary_key=True)
     text: Mapped[str] = mapped_column(Text)
-    options: Mapped[str] = mapped_column(Text)
-    correct_index: Mapped[int] = mapped_column()
-    difficulty: Mapped[int] = mapped_column(CheckConstraint("difficulty IN (1, 2, 3)")) #1|2|3
-    hint: Mapped[str] = mapped_column(Text)
-    explanation: Mapped[str] = mapped_column(Text)
+    options: Mapped[list[str]] = mapped_column(JSONB) # A, B, C, D
+    correct_index: Mapped[int] = mapped_column(SmallInteger)
+    difficulty: Mapped[int] = mapped_column(SmallInteger) # 1, 2, 3
+    hint: Mapped[str | None] = mapped_column(Text)
+    explanation: Mapped[str | None] = mapped_column(Text)
 
-class Question_Concept(Base):
-    _tablename_ ="question_concept"
-    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("question.id"), primary_key=True)
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"), primary_key=True)
-    weight: Mapped[float] = mapped_column(CheckConstraint("weight >= 0 AND weight <= 1"), default=1.0)
+class QuestionConcept(Base):
+    __tablename__ = "question_concept"
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id", ondelete="CASCADE"), primary_key=True)
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"), primary_key=True)
+    weight: Mapped[float] = mapped_column(Numeric(3, 2, asdecimal=False), default=1.0)
 
-class Attempt(Base):
-    _tablename_ ="attempt"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("question.id"))
-    is_correct: Mapped[bool] = mapped_column()
-    hints_used: Mapped[int] = mapped_column(default=0)
-    time_taken_seconds: Mapped[int] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column()
-
-class Mastery_State(Base):
-    _tablename_ ="mastery_state"
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"), primary_key=True)
-    p_mastery: Mapped[float] = mapped_column(CheckConstraint("p_mastery >= 0 AND p_mastery <= 1"), default=0.2)
-    evidence_count: Mapped[int] = mapped_column(default=0)
-    last_practiced_at: Mapped[datetime] = mapped_column()
-
-class Mastery_History(Base):
-    _tablename_ ="mastery_history"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
-    p_mastery: Mapped[float] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column()
-
-class Learning_Resource(Base):
-    _tablename_ ="learning_resource"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
+class LearningResource(Base):
+    __tablename__ = "learning_resource"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
     title: Mapped[str] = mapped_column(String(200))
     url: Mapped[str] = mapped_column(Text)
-    kind: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str | None] = mapped_column(String(30))
 
-class Recommendation_Feedback:
-    _tablename_ ="recommendation_feedback"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    concept_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("concept.id"))
-    useful: Mapped[bool] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column()
+class Attempt(Base):
+    __tablename__ = "attempt"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    question_id: Mapped[int] = mapped_column(ForeignKey("question.id"))
+    is_correct: Mapped[bool]
+    hints_used: Mapped[int] = mapped_column(SmallInteger, default=0)
+    time_taken_seconds: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class MasteryState(Base):
+    __tablename__ = "mastery_state"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"), primary_key=True)
+    p_mastery: Mapped[float] = mapped_column(Numeric(5, 4, asdecimal=False), default=0.2)
+    evidence_count: Mapped[int] = mapped_column(default=0)
+    last_practiced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class MasteryHistory(Base):
+    __tablename__ = "mastery_history"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    p_mastery: Mapped[float] = mapped_column(Numeric(5, 4, asdecimal=False))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class RecommendationFeedback(Base):
+    __tablename__ = "recommendation_feedback"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    concept_id: Mapped[int] = mapped_column(ForeignKey("concept.id", ondelete="CASCADE"))
+    useful: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
