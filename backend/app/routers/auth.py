@@ -109,8 +109,8 @@ def google_login(body: GoogleIn, db: Session= Depends(get_db)):
     db.commit()
     return login_response(user)
 
-@router.post("/forgot-password", response_model=Message)
-def forgot_passwrd( body: EmailIn, tasks: BackgroundTasks, db: Session= Depends(get_db)):
+@router.post("/forgot_password", response_model=Message)
+def forgot_password( body: EmailIn, tasks: BackgroundTasks, db: Session= Depends(get_db)):
     user= find_user(db,body.email)
     if user:
         token= create_token(user.id, "reset",  30, pw=sha256(user.password_hash)) 
@@ -118,7 +118,7 @@ def forgot_passwrd( body: EmailIn, tasks: BackgroundTasks, db: Session= Depends(
         #same answer either way, so nobody can test which emails exist
     return{"message": "If that email is registered, we sent a reset link."}
 
-@router.post("/reset-password", response_model=Message)
+@router.post("/reset_password", response_model=Message)
 def reset_password(body: ResetIn, db: Session = Depends(get_db)):
     data = read_token(body.token, "reset")
     user= db.get(User, uuid.UUID(data["sub"])) if data else None

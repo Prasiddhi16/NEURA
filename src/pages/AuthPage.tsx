@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { FaEye, FaEyeSlash, FaFacebook, FaLinkedin } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
+import {GoogleLogin } from "@react-oauth/google";
 
 type Mode = "signin" | "signup";
 type Props = {
   onSubmit?: (mode: Mode, data: Record<string, string>) => void;
   onSocial?: (provider: string) => void;
+  onGoogle?: (credential: string) => void;
 };
 
 const styles = `
@@ -36,12 +38,14 @@ const styles = `
 }
 `;
 
-export default function AuthPage({ onSubmit, onSocial }: Props) {
+export default function AuthPage({ onSubmit, onSocial, onGoogle }: Props) {
   const [mode, setMode] = useState<Mode>("signin");
   const [show, setShow] = useState(false);
+  const [teacher, setTeacher] = useState(false);
   const up = mode === "signup";
   const flip = () => {
     setShow(false);
+    setTeacher(false);
     setMode(up ? "signin" : "signup");
   };
 
@@ -65,16 +69,25 @@ export default function AuthPage({ onSubmit, onSocial }: Props) {
           { name: "Facebook", Icon: FaFacebook, color: "#1877f2" },
           { name: "Google", Icon: FcGoogle },
           { name: "LinkedIn", Icon: FaLinkedin, color: "#0a66c2" },
-        ].map(({ name, Icon, color }) => (
-          <button
+        ].map(({ name, Icon, color }) => 
+          name === "Google" ? (
+          <GoogleLogin
             key={name}
-            type="button"
-            aria-label={`Continue with ${name}`}
-            onClick={() => onSocial?.(name)}
-          >
+            type="icon"
+            shape="circle"
+             onSuccess={(r) => r.credential && onGoogle?.(r.credential)}
+            />
+          ) : (
+            <button
+              key={name}
+              type="button"
+              aria-label={`Continue with ${name}`}
+              onClick={() => onSocial?.(name)}
+            >
             <Icon size={20} color={color} />
           </button>
-        ))}
+          ),  
+        )}
       </div>
       {kind === "signup" && (
         <input
@@ -112,8 +125,27 @@ export default function AuthPage({ onSubmit, onSocial }: Props) {
           {show ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
         </button>
       </div>
+      {kind === "signup" && (
+        <label className="oa-teacher">
+          <input 
+          type="checkbox"
+          checked={teacher}
+          onChange={(e) => setTeacher(e.target.checked)}
+          />
+          I am a teacher
+        </label>
+      )}
+      {kind === "signup" && teacher && (
+        <input 
+        name="invite_code"
+        required
+        placeholder="Teacher code"
+        aria-label="Teacher code"
+        autoComplete="off"
+        />
+      )}
       {kind === "signin" && (
-        <a href="/forgot-password">Forgot your password?</a>
+        <a href="/forgot_password">Forgot your password?</a>
       )}
       <button className="oa-btn" type="submit">
         {kind === "signin" ? "Sign in" : "Sign up"}

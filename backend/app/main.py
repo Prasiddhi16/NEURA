@@ -5,6 +5,7 @@ app=FastAPI(title="Neura API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware, 
+    allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],
     allow_origin_regex=r"http://(localhost|127\.0\.0\.1):\d+",
     allow_credentials=True,
     allow_methods=["*"],
@@ -26,5 +27,7 @@ from app.db.models import Concept
 @app.get("/health/concepts")
 def health_concepts(db: Session = Depends(get_db)):
     return [c.name for c in db.scalars(select(Concept).limit(5))]
+
 from app.routers import auth
 app.include_router(auth.router)
+# allow_origins=["http://localhost:5173"]
