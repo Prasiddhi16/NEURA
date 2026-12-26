@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FaEye, FaEyeSlash, FaFacebook, FaLinkedin } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import {GoogleLogin } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 
 type Mode = "signin" | "signup";
 type Props = {
@@ -70,13 +70,17 @@ export default function AuthPage({ onSubmit, onSocial, onGoogle }: Props) {
           { name: "Google", Icon: FcGoogle },
           { name: "LinkedIn", Icon: FaLinkedin, color: "#0a66c2" },
         ].map(({ name, Icon, color }) => 
-          name === "Google" ? (
+        name === "Google" ? (
+        kind === mode ? (
           <GoogleLogin
             key={name}
             type="icon"
             shape="circle"
              onSuccess={(r) => r.credential && onGoogle?.(r.credential)}
             />
+          ) : (
+            <span key={name} style={{ width: 40, height: 40 }} />
+            )
           ) : (
             <button
               key={name}

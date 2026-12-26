@@ -27,7 +27,7 @@ def login_response(user: User) -> dict:
 def send_verification(tasks: BackgroundTasks, user: User) -> None:
     token = create_token(user.id, "verify", 60*24)
     tasks.add_task(send_email, user.email, "Verify your email",
-                   f"Open this link to verify your account:\n{settings.frontend_url}/verify-email?token={token}\n" "If you did not sign up, ignore this email.")
+                   f"Open this link to verify your account:\n{settings.frontend_url}/verify_email?token={token}\n" "If you did not sign up, ignore this email.")
 
 def use_invite(db: Session, code:str, email:str) -> None:
     #row lock: two people cannot use the same code at the same moment
@@ -70,7 +70,7 @@ def verify_email(body: TokenIn, db: Session = Depends(get_db)):
         raise HTTPException(400, "This link is invalid or has expired")
     user.is_verified = True
     db.commit()
-    return{"message":"Email verified. You can sign in now."}
+    return{"message":"Email verified. Please sign in."}
 
 @router.post("/resend_verification",response_model=Message)
 def resend(body: EmailIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
@@ -114,7 +114,7 @@ def forgot_password( body: EmailIn, tasks: BackgroundTasks, db: Session= Depends
     user= find_user(db,body.email)
     if user:
         token= create_token(user.id, "reset",  30, pw=sha256(user.password_hash)) 
-        tasks.add_task(send_email, user.email, "Reset your password", f"This link works once, for 30 minutes:\n{settings.frontend_url}/reset-password?token={token}")
+        tasks.add_task(send_email, user.email, "Reset your password", f"This link works once, for 30 minutes:\n{settings.frontend_url}/reset_password?token={token}")
         #same answer either way, so nobody can test which emails exist
     return{"message": "If that email is registered, we sent a reset link."}
 
