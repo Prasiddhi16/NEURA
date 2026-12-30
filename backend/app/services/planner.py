@@ -14,7 +14,7 @@ class ConceptState:
 
 def pick_technique(c: ConceptState) -> tuple[str, str]:
     if c.evidence < 3:
-        return "diagnostic quiz", "Not enough answers yet to know your level"
+        return "diagnostic quiz", "no not enough answers yet to know your level"
     if c.p < 0.35:
         return "learn then easy practice", f"Mastery {c.p:.0%}: learn the idea first"
     if c.p < 0.7:
