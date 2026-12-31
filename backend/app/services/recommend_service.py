@@ -28,4 +28,8 @@ def load_graph(db: Session, course_id: int) -> nx.Digraph :
     """), {"c": course_id})
     g.add_edges_from((r.prerequisite_id, r.concept_id) for r in rows)
     return g
-    
+
+def build_states(concepts: list[dict]) -> list[ConceptState]:
+    #Turns the concept rows into the ConceptState list the ranker expects (exam weight scaled to 0-1)
+    biggest = max((c["exam_weight"] for c in concepts), default=0) or 1
+    return [ConceptState(c["id"], c["name"], c["mastery"], c["evidence"], c["last_practiced"], c["exam_weight"] / biggest) for c in concepts]
